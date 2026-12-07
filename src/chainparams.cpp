@@ -158,6 +158,11 @@ std::unique_ptr<const CChainParams> CreateChainParams(const ArgsManager& args, c
         ReadRegTestArgs(args, opts);
         return CChainParams::RegTest(opts);
     }
+    case ChainType::COIN2: {
+        auto opts = CChainParams::Coin2Options{};
+        HandleDeploymentArgs(args, opts.dep_opts);
+        return CChainParams::Coin2(opts);
+    }
     }
     AssertUnreachable();
 }

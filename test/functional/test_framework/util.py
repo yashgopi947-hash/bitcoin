@@ -531,6 +531,9 @@ def write_config(config_path, *, n, chain, extra_config="", disable_autoconnect=
     elif chain == 'testnet3':
         chain_name_conf_arg = 'testnet'
         chain_name_conf_section = 'test'
+    elif chain == 'coin2':
+        chain_name_conf_arg = 'coin2'
+        chain_name_conf_section = 'coin2'
     else:
         chain_name_conf_arg = chain
         chain_name_conf_section = chain

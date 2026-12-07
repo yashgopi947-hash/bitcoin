@@ -66,9 +66,8 @@ static CBlock CreateGenesisBlock(const char* pszTimestamp, const CScript& genesi
  *     CTxOut(nValue=50.00000000, scriptPubKey=0x5F1DF16B2B704C8A578D0B)
  *   vMerkleTree: 4a5e1e
  */
-static CBlock CreateGenesisBlock(uint32_t nTime, uint32_t nNonce, uint32_t nBits, int32_t nVersion, const CAmount& genesisReward)
+static CBlock CreateGenesisBlock(uint32_t nTime, uint32_t nNonce, uint32_t nBits, int32_t nVersion, const CAmount& genesisReward, const char* pszTimestamp = "The Times 03/Jan/2009 Chancellor on brink of second bailout for banks")
 {
-    const char* pszTimestamp = "The Times 03/Jan/2009 Chancellor on brink of second bailout for banks";
     const CScript genesisOutputScript = CScript() << "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"_hex << OP_CHECKSIG;
     return CreateGenesisBlock(pszTimestamp, genesisOutputScript, nTime, nNonce, nBits, nVersion, genesisReward);
 }
@@ -686,6 +685,39 @@ public:
     }
 };
 
+class CCoin2Params : public CRegTestParams
+{
+public:
+    explicit CCoin2Params(const Coin2Options& options) : CRegTestParams(RegTestOptions{.dep_opts = options.dep_opts})
+    {
+        m_chain_type = ChainType::COIN2;
+        consensus.nSubsidyHalvingInterval = 210000;
+
+        pchMessageStart[0] = 0xfa;
+        pchMessageStart[1] = 0xc2;
+        pchMessageStart[2] = 0x20;
+        pchMessageStart[3] = 0x01;
+        nDefaultPort = 28444;
+
+        genesis = CreateGenesisBlock(1796601600, 1, 0x207fffff, 1, 50 * COIN, "Bitcoin 2.0 development network");
+        consensus.hashGenesisBlock = genesis.GetHash();
+        assert(consensus.hashGenesisBlock == uint256{"3d6bbb56486542307f5e3c18793bc2defc6532481f087f11f2078ae8fa29510b"});
+        assert(genesis.hashMerkleRoot == uint256{"a588ea559b5e2b7ec641640728c755031cc8170d01a989b1fd00e55f1919f392"});
+
+        vSeeds.clear();
+        vFixedSeeds.clear();
+        m_assumeutxo_data.clear();
+
+        base58Prefixes[PUBKEY_ADDRESS] = {0x1c};
+        base58Prefixes[SCRIPT_ADDRESS] = {0x32};
+        base58Prefixes[SECRET_KEY] = {0x9c};
+        base58Prefixes[EXT_PUBLIC_KEY] = {0x04, 0x88, 0xb2, 0x2e};
+        base58Prefixes[EXT_SECRET_KEY] = {0x04, 0x88, 0xad, 0xf4};
+        bech32_hrp = "c2";
+        silent_payments_hrp = "spc2";
+    }
+};
+
 std::unique_ptr<const CChainParams> CChainParams::SigNet(const SigNetOptions& options)
 {
     return std::make_unique<const SigNetParams>(options);
@@ -694,6 +726,11 @@ std::unique_ptr<const CChainParams> CChainParams::SigNet(const SigNetOptions& op
 std::unique_ptr<const CChainParams> CChainParams::RegTest(const RegTestOptions& options)
 {
     return std::make_unique<const CRegTestParams>(options);
+}
+
+std::unique_ptr<const CChainParams> CChainParams::Coin2(const Coin2Options& options)
+{
+    return std::make_unique<const CCoin2Params>(options);
 }
 
 std::unique_ptr<const CChainParams> CChainParams::Main(const MainNetOptions& options)
@@ -728,6 +765,7 @@ std::optional<ChainType> GetNetworkForMagic(const MessageStartChars& message)
     const auto testnet_msg = CChainParams::TestNet()->MessageStart();
     const auto testnet4_msg = CChainParams::TestNet4()->MessageStart();
     const auto regtest_msg = CChainParams::RegTest()->MessageStart();
+    const auto coin2_msg = CChainParams::Coin2()->MessageStart();
     const auto signet_msg = CChainParams::SigNet()->MessageStart();
 
     if (std::ranges::equal(message, mainnet_msg)) {
@@ -738,6 +776,8 @@ std::optional<ChainType> GetNetworkForMagic(const MessageStartChars& message)
         return ChainType::TESTNET4;
     } else if (std::ranges::equal(message, regtest_msg)) {
         return ChainType::REGTEST;
+    } else if (std::ranges::equal(message, coin2_msg)) {
+        return ChainType::COIN2;
     } else if (std::ranges::equal(message, signet_msg)) {
         return ChainType::SIGNET;
     }

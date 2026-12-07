@@ -1068,6 +1068,9 @@ btck_ChainParameters* btck_chain_parameters_create(const btck_ChainType chain_ty
     case btck_ChainType_REGTEST: {
         return btck_ChainParameters::ref(const_cast<CChainParams*>(CChainParams::RegTest().release()));
     }
+    case btck_ChainType_COIN2: {
+        return btck_ChainParameters::ref(const_cast<CChainParams*>(CChainParams::Coin2().release()));
+    }
     }
     AssertUnreachable();
 }

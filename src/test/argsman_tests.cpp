@@ -726,10 +726,14 @@ BOOST_AUTO_TEST_CASE(util_GetChainTypeString)
     const auto testnet = std::make_pair("-testnet", ArgsManager::ALLOW_ANY);
     const auto testnet4 = std::make_pair("-testnet4", ArgsManager::ALLOW_ANY);
     const auto regtest = std::make_pair("-regtest", ArgsManager::ALLOW_ANY);
-    test_args.SetupArgs({testnet, testnet4, regtest});
+    const auto coin2 = std::make_pair("-coin2", ArgsManager::ALLOW_ANY);
+    const auto chain = std::make_pair("-chain=<chain>", ArgsManager::ALLOW_ANY);
+    test_args.SetupArgs({testnet, testnet4, regtest, coin2, chain});
 
     const char* argv_testnet4[] = {"cmd", "-testnet4"};
     const char* argv_regtest[] = {"cmd", "-regtest"};
+    const char* argv_coin2[] = {"cmd", "-coin2"};
+    const char* argv_chain_coin2[] = {"cmd", "-chain=coin2"};
     const char* argv_test_no_reg[] = {"cmd", "-testnet4", "-noregtest"};
     const char* argv_both[] = {"cmd", "-testnet4", "-regtest"};
 
@@ -748,6 +752,12 @@ BOOST_AUTO_TEST_CASE(util_GetChainTypeString)
 
     BOOST_CHECK(test_args.ParseParameters(2, argv_regtest, error));
     BOOST_CHECK_EQUAL(test_args.GetChainTypeString(), "regtest");
+
+    BOOST_CHECK(test_args.ParseParameters(2, argv_coin2, error));
+    BOOST_CHECK_EQUAL(test_args.GetChainTypeString(), "coin2");
+
+    BOOST_CHECK(test_args.ParseParameters(2, argv_chain_coin2, error));
+    BOOST_CHECK_EQUAL(test_args.GetChainTypeString(), "coin2");
 
     BOOST_CHECK(test_args.ParseParameters(3, argv_test_no_reg, error));
     BOOST_CHECK_EQUAL(test_args.GetChainTypeString(), "testnet4");

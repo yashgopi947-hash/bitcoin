@@ -41,8 +41,10 @@ Comments may appear in two ways:
 ### Network specific options
 
 Network specific options can be:
-- placed into sections with headers `[main]` (not `[mainnet]`), `[test]` (not `[testnet]`, for testnet3), `[testnet4]`, `[signet]` or `[regtest]`;
+- placed into sections with headers `[main]` (not `[mainnet]`), `[test]` (not `[testnet]`, for testnet3), `[testnet4]`, `[signet]`, `[regtest]` or `[coin2]`;
 - prefixed with a chain name; e.g., `regtest.maxmempool=100`.
+
+The `coin2` chain is a development-only network and is not the Bitcoin mainnet.
 
 Network specific options take precedence over non-network specific options.
 If multiple values for the same option are found with the same precedence, the

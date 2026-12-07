@@ -279,6 +279,17 @@ BOOST_AUTO_TEST_CASE(ChainParams_REGTEST_sanity)
     sanity_check_chainparams(*m_node.args, ChainType::REGTEST);
 }
 
+BOOST_AUTO_TEST_CASE(ChainParams_COIN2_sanity)
+{
+    sanity_check_chainparams(*m_node.args, ChainType::COIN2);
+    const auto params = CreateChainParams(*m_node.args, ChainType::COIN2);
+    BOOST_CHECK(params->IsTestChain());
+    BOOST_CHECK_EQUAL(params->GetConsensus().nSubsidyHalvingInterval, 210000);
+    BOOST_CHECK_EQUAL(params->GenesisBlock().GetHash().GetHex(), "3d6bbb56486542307f5e3c18793bc2defc6532481f087f11f2078ae8fa29510b");
+    BOOST_CHECK_EQUAL(params->Bech32HRP(), "c2");
+    BOOST_CHECK(GetNetworkForMagic(params->MessageStart()) == ChainType::COIN2);
+}
+
 BOOST_AUTO_TEST_CASE(ChainParams_TESTNET_sanity)
 {
     sanity_check_chainparams(*m_node.args, ChainType::TESTNET);

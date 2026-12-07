@@ -160,6 +160,10 @@ public:
         bool enforce_bip94{false};
     };
 
+    struct Coin2Options {
+        DeploymentOptions dep_opts{};
+    };
+
     struct MainNetOptions {
         DeploymentOptions dep_opts{};
     };
@@ -170,6 +174,8 @@ public:
 
     static std::unique_ptr<const CChainParams> RegTest(const RegTestOptions& options);
     static std::unique_ptr<const CChainParams> RegTest() { const RegTestOptions opts{}; return RegTest(opts); }
+    static std::unique_ptr<const CChainParams> Coin2(const Coin2Options& options);
+    static std::unique_ptr<const CChainParams> Coin2() { const Coin2Options opts{}; return Coin2(opts); }
     static std::unique_ptr<const CChainParams> SigNet(const SigNetOptions& options);
     static std::unique_ptr<const CChainParams> SigNet() { const SigNetOptions opts{}; return SigNet(opts); }
     static std::unique_ptr<const CChainParams> Main(const MainNetOptions& options);

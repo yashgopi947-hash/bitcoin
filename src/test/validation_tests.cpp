@@ -49,6 +49,8 @@ BOOST_AUTO_TEST_CASE(block_subsidy_test)
 {
     const auto chainParams = CreateChainParams(*m_node.args, ChainType::MAIN);
     TestBlockSubsidyHalvings(chainParams->GetConsensus()); // As in main
+    const auto coin2Params = CreateChainParams(*m_node.args, ChainType::COIN2);
+    TestBlockSubsidyHalvings(coin2Params->GetConsensus());
     TestBlockSubsidyHalvings(150); // As in regtest
     TestBlockSubsidyHalvings(1000); // Just another interval
 }

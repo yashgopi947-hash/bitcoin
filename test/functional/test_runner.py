@@ -157,6 +157,7 @@ BASE_SCRIPTS = [
     'mempool_limit.py',
     'rpc_txoutproof.py',
     'rpc_orphans.py',
+    'feature_coin2.py',
     'wallet_listreceivedby.py',
     'wallet_abandonconflict.py',
     'wallet_anchor.py',
