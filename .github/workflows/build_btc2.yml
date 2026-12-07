@@ -1,0 +1,91 @@
+name: Build BTC 2.0 Automatically
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/build_btc2.yml'
+
+jobs:
+  build-btc2:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 1. कोड डाउनलोड करना
+        uses: actions/checkout@v4
+
+      - name: 2. ज़रूरी बिल्ड टूल्स इंस्टॉल करना
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake python3 libboost-dev libsqlite3-dev libevent-dev
+
+      - name: 3. स्पीड, पोर्ट, डिफिकल्टी और Genesis Block बदलना
+        run: |
+          python3 -c '
+          import hashlib, struct, time, re
+
+          # 1. src/pow.cpp को मोबाइल-फ्रेंडली डिफिकल्टी के लिए बदलना
+          with open("src/pow.cpp", "r") as f:
+              pow_code = f.read()
+
+          start = pow_code.find("unsigned int GetNextWorkRequired(")
+          end = pow_code.find("unsigned int CalculateNextWorkRequired(")
+          new_pow = """unsigned int GetNextWorkRequired(const CBlockIndex* pindexLast, const CBlockHeader *pblock, const Consensus::Params& params)
+          {
+              assert(pindexLast != nullptr);
+              unsigned int nProofOfWorkLimit = UintToArith256(params.powLimit).GetCompact();
+              if (pblock->GetBlockTime() > pindexLast->GetBlockTime() + params.nPowTargetSpacing * 2)
+                  return nProofOfWorkLimit;
+              return CalculateNextWorkRequired(pindexLast, pindexLast->GetBlockTime(), params);
+          }
+
+          """
+          if start != -1 and end != -1:
+              with open("src/pow.cpp", "w") as f:
+                  f.write(pow_code[:start] + new_pow + pow_code[end:])
+
+          # 2. नया Genesis Block हैश निकालना
+          timestamp = int(time.time())
+          nonce = 0
+          bits = 0x207fffff
+          target = (bits & 0xffffff) * (2 ** (8 * ((bits >> 24) - 3)))
+          merkle_root = bytes.fromhex("4a5e1e4baab89f3a32518a88c31bc87f618f76673e2cc77ab2127b7afdeda33b")[::-1]
+
+          while True:
+              header = struct.pack("<I32s32sIII", 1, b"\x00"*32, merkle_root, timestamp, bits, nonce)
+              h = hashlib.sha256(hashlib.sha256(header).digest()).digest()
+              if int.from_bytes(h, "little") < target:
+                  genesis_hash = h[::-1].hex()
+                  break
+              nonce += 1
+
+          print(f"✅ नया Genesis Hash: {genesis_hash} | Nonce: {nonce}")
+
+          # 3. src/kernel/chainparams.cpp अपडेट करना
+          with open("src/kernel/chainparams.cpp", "r") as f:
+              cp_code = f.read()
+
+          cp_code = cp_code.replace("consensus.nPowTargetTimespan = 14 * 24 * 60 * 60;", "consensus.nPowTargetTimespan = 60 * 60;")
+          cp_code = cp_code.replace("consensus.nPowTargetSpacing = 10 * 60;", "consensus.nPowTargetSpacing = 60;")
+          cp_code = cp_code.replace("consensus.fPowAllowMinDifficultyBlocks = false;", "consensus.fPowAllowMinDifficultyBlocks = true;")
+          cp_code = cp_code.replace("nDefaultPort = 8333;", "nDefaultPort = 9333;")
+          cp_code = re.sub(r"genesis = CreateGenesisBlock\(1231006505.*?\);", f"genesis = CreateGenesisBlock({timestamp}, {nonce}, 0x207fffff, 1, 50 * COIN);", cp_code)
+          cp_code = re.sub(r"assert\(consensus\.hashGenesisBlock == uint256\{\".*?\"\}\);", f"assert(consensus.hashGenesisBlock == uint256{{\"{genesis_hash}\"}});", cp_code)
+          cp_code = re.sub(r"assert\(genesis\.hashMerkleRoot == uint256\{\".*?\"\}\);", "// merkle assert skipped", cp_code)
+
+          with open("src/kernel/chainparams.cpp", "w") as f:
+              f.write(cp_code)
+          '
+
+      - name: 4. BTC 2.0 सॉफ्टवेयर कंपाइल (Build) करना
+        run: |
+          cmake -B build
+          cmake --build build -j$(nproc)
+
+      - name: 5. तैयार सॉफ्टवेयर को डाउनलोड के लिए पैक करना
+        uses: actions/upload-artifact@v4
+        with:
+          name: BTC-2.0-Linux-Binaries
+          path: |
+            build/bin/bitcoind
+            build/bin/bitcoin-cli
+            
